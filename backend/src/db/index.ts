@@ -19,18 +19,21 @@ export async function initDB() {
     );
     CREATE TABLE IF NOT EXISTS apps (
       id SERIAL PRIMARY KEY,
-      user_id INTEGER REFERENCES users(id),
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
       name VARCHAR(255) NOT NULL,
       config JSONB NOT NULL,
       created_at TIMESTAMP DEFAULT NOW()
     );
     CREATE TABLE IF NOT EXISTS app_data (
       id SERIAL PRIMARY KEY,
-      app_id INTEGER REFERENCES apps(id),
+      app_id INTEGER REFERENCES apps(id) ON DELETE CASCADE,
       collection VARCHAR(255) NOT NULL,
       data JSONB NOT NULL,
       created_at TIMESTAMP DEFAULT NOW()
     );
+    ALTER TABLE app_data DROP CONSTRAINT IF EXISTS app_data_app_id_fkey;
+    ALTER TABLE app_data ADD CONSTRAINT app_data_app_id_fkey
+      FOREIGN KEY (app_id) REFERENCES apps(id) ON DELETE CASCADE;
   `);
   console.log('✅ Database initialized');
 }
