@@ -4,7 +4,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Save, Eye, Code, RefreshCw, Layers, Trash2 } from 'lucide-react';
+import { ArrowLeft, Save, Eye, Code, Layers } from 'lucide-react';
 
 // ── Inline Mini Renderer (same logic as main app) ──
 const MiniRegistry: Record<string, React.FC<any>> = {
@@ -70,7 +70,7 @@ const MiniRegistry: Record<string, React.FC<any>> = {
 };
 
 export default function EditorPage() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const router = useRouter();
   const params = useParams();
   const appId = params.id as string;
@@ -83,7 +83,11 @@ export default function EditorPage() {
   const [activePage, setActivePage] = useState(0);
   const [activeTab, setActiveTab] = useState<'split' | 'code' | 'preview'>('split');
 
-  useEffect(() => { if (!user) router.push('/login'); else fetchApp(); }, [user]);
+  useEffect(() => {
+    if (loading) return;
+    if (!user) router.push('/login');
+    else fetchApp();
+  }, [loading, user]);
 
   const fetchApp = async () => {
     try {

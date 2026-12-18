@@ -129,9 +129,11 @@ function DynamicTable({ component, appId, refreshKey }: any) {
   };
 
   const deleteRow = async (id: number) => {
-    await api.delete(`/data/${appId}/${component.collection}/${id}`);
-    toast.success('Deleted');
-    fetchData();
+    try {
+      await api.delete(`/data/${appId}/${component.collection || 'records'}/${id}`);
+      toast.success('Deleted');
+      fetchData();
+    } catch { toast.error('Failed to delete'); }
   };
 
   const handleCSV = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -141,7 +143,7 @@ function DynamicTable({ component, appId, refreshKey }: any) {
     try {
       const formData = new FormData();
       formData.append('file', file);
-      const { data } = await api.post(`/data/${appId}/${component.collection}/import-csv`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const { data } = await api.post(`/data/${appId}/${component.collection || 'records'}/import-csv`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
       toast.success(`Imported ${data.imported} records!`);
       fetchData();
     } catch { toast.error('CSV import failed'); }
@@ -201,7 +203,7 @@ function DynamicTable({ component, appId, refreshKey }: any) {
 }
 
 export default function AppPage() {
-  const { loading } = useAuth();
+  const { user, loading } = useAuth();
   const router = useRouter();
   const params = useParams();
   const appId = params.id as string;
@@ -209,7 +211,11 @@ export default function AppPage() {
   const [activePage, setActivePage] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  useEffect(() => { if (!loading) fetchApp(); }, [loading]);
+  useEffect(() => {
+    if (loading) return;
+    if (!user) router.push('/login');
+    else fetchApp();
+  }, [loading, user]);
 
   const fetchApp = async () => {
     try { const { data } = await api.get(`/apps/${appId}`); setApp(data); }
