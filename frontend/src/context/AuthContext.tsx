@@ -1,64 +1,56 @@
 'use client';
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 
 interface User { id: number; email: string; }
 interface AuthCtx {
   user: User | null;
   loading: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string) => Promise<void>;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthCtx | null>(null);
 
-const DEMO_EMAIL = 'demo@appgen.com';
-const DEMO_PASSWORD = 'demo123456';
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const router = useRouter();
 
   useEffect(() => {
-    autoLogin();
+    const token = localStorage.getItem('token');
+    if (!token) { setLoading(false); return; }
+    api.get('/auth/me')
+      .then(({ data }) => setUser(data.user))
+      .catch(() => localStorage.removeItem('token'))
+      .finally(() => setLoading(false));
   }, []);
 
-  const autoLogin = async () => {
-    try {
-      const token = localStorage.getItem('token');
-      const storedUser = localStorage.getItem('user');
-      if (token && storedUser) {
-        setUser(JSON.parse(storedUser));
-        setLoading(false);
-        return;
-      }
-      // Try login first
-      try {
-        const { data } = await api.post('/auth/login', { email: DEMO_EMAIL, password: DEMO_PASSWORD });
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('user', JSON.stringify(data.user));
-        setUser(data.user);
-      } catch {
-        // If login fails, register
-        const { data } = await api.post('/auth/register', { email: DEMO_EMAIL, password: DEMO_PASSWORD });
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('user', JSON.stringify(data.user));
-        setUser(data.user);
-      }
-    } catch (e) {
-      console.error('Auto login failed', e);
-    } finally {
-      setLoading(false);
-    }
+  const saveSession = (data: { token: string; user: User }) => {
+    localStorage.setItem('token', data.token);
+    setUser(data.user);
+  };
+
+  const login = async (email: string, password: string) => {
+    const { data } = await api.post('/auth/login', { email, password });
+    saveSession(data);
+  };
+
+  const register = async (email: string, password: string) => {
+    const { data } = await api.post('/auth/register', { email, password });
+    saveSession(data);
   };
 
   const logout = () => {
-    localStorage.clear();
+    localStorage.removeItem('token');
     setUser(null);
-    autoLogin();
+    router.push('/login');
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

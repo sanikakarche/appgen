@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'https://appgen-7ydm.vercel.app/api'
+  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api',
 });
 
 api.interceptors.request.use((config) => {
@@ -15,17 +15,10 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    // Stale or invalid token: clear it once and reload so auto-login gets a fresh one
-    if (
-      typeof window !== 'undefined' &&
-      err.response?.status === 401 &&
-      localStorage.getItem('token') &&
-      !sessionStorage.getItem('reloaded-after-401')
-    ) {
-      sessionStorage.setItem('reloaded-after-401', '1');
+    const isAuthCall = err.config?.url?.startsWith('/auth/');
+    if (typeof window !== 'undefined' && err.response?.status === 401 && !isAuthCall) {
       localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      window.location.reload();
+      if (window.location.pathname !== '/login') window.location.href = '/login';
     }
     return Promise.reject(err);
   }
